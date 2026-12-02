@@ -12,6 +12,9 @@
  * corrected by the offset from the server's clock, so all displays change countdown together.
  * The end of a piece is computed the same way: the server also sends the next piece of the
  * setlist, and the displays show its title as soon as the current piece ends.
+ *
+ * The conductor's setlists (the editor's library) are kept in data/library.json too, so every
+ * browser where the conductor logs in finds them (app/libsync.js); the displays never see them.
  */
 ini_set('display_errors', '0'); // PHP warnings would reveal the paths of the server
 require __DIR__ . '/config.php';
@@ -41,7 +44,11 @@ const MAX_SEG_S = 999 * 60 + 59; // longest countdown, in seconds
 const MAX_SEGS = 99;         // countdowns in a piece
 const MAX_NAME = 60;         // characters of a name
 const MAX_BODY = 16384;     // bytes accepted in a request: two pieces of 99 countdowns stay well below
+const MAX_LIBRARY_BODY = 524288; // bytes accepted when the conductor saves the setlists
+const MAX_SETLISTS = 100;    // setlists kept on the server
+const MAX_PIECES = 200;      // pieces in a setlist
 const AUTH_FILE = __DIR__ . '/data/auth.json';
+const LIBRARY_FILE = __DIR__ . '/data/library.json';
 
 function out($d) { echo json_encode($d, JSON_UNESCAPED_UNICODE); }
 function now_ms() { return (int) round(microtime(true) * 1000); }
@@ -73,6 +80,18 @@ function piece_in($w) {
     $segs[] = ['s' => int_in($g['s'], 1, MAX_SEG_S), 'bg' => $bg, 'fg' => $fg];
   }
   return $segs ? ['name' => name_in($w['name'] ?? ''), 'segments' => $segs] : null;
+}
+// the conductor's setlists as the editor sends them: names and valid pieces, within the limits
+function library_in($x) {
+  if (!is_array($x) || !is_array($x['setlists'] ?? null)) return null;
+  $out = [];
+  foreach (array_slice($x['setlists'], 0, MAX_SETLISTS) as $l) {
+    if (!is_array($l)) continue;
+    $pieces = [];
+    foreach (array_slice(is_array($l['pieces'] ?? null) ? $l['pieces'] : [], 0, MAX_PIECES) as $w) if (($w = piece_in($w)) !== null) $pieces[] = $w;
+    $out[] = ['name' => name_in($l['name'] ?? ''), 'pieces' => $pieces];
+  }
+  return ['setlists' => $out];
 }
 // the section the current chain is in at instant $t (ms), as the displays compute it; count = the piece is over
 function chain_k($S, $t) {
@@ -107,10 +126,13 @@ function password_usable() { return DIRECTOR_PASSWORD !== '' && (DIRECTOR_PASSWO
 // --- HTTPS only: over plain HTTP nothing is answered, so no password or token is ever accepted in clear ---
 if (FORCE_HTTPS && !is_https() && !is_local()) { http_response_code(403); exit('{"error":"https"}'); }
 
-// --- request: a small JSON object, nothing else ---
-$rawIn = (string) file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
-if (strlen($rawIn) > MAX_BODY) { http_response_code(413); exit('{"error":"too large"}'); }
-$in = json_decode($rawIn !== '' ? $rawIn : '{}', true, 6); // depth 6: request, piece, segments, countdown, value
+// --- request: a small JSON object, nothing else (larger only when the conductor saves the setlists) ---
+$isLibrarySave = ($_GET['a'] ?? '') === 'library_save';
+$maxBody = $isLibrarySave ? MAX_LIBRARY_BODY : MAX_BODY;
+$rawIn = (string) file_get_contents('php://input', false, null, 0, $maxBody + 1);
+if (strlen($rawIn) > $maxBody) { http_response_code(413); exit('{"error":"too large"}'); }
+// depth 6: request, piece, segments, countdown, value; 9 for the setlists: request, library, setlists, setlist, pieces, piece…
+$in = json_decode($rawIn !== '' ? $rawIn : '{}', true, $isLibrarySave ? 9 : 6);
 if (!is_array($in)) $in = [];
 $a = str($_GET['a'] ?? ($in['a'] ?? ''), 20);
 
@@ -230,7 +252,7 @@ function warnings() {
   if (!is_writable("$base/data")) $w[] = 'The data folder is not writable: the server cannot save the timer. Try permissions 755, or 775.';
   if (strlen(DIRECTOR_PASSWORD) < 8) $w[] = 'The conductor\'s password is shorter than 8 characters: choose a longer one in config.php.';
   $loose = [];
-  foreach (['.', 'data', 'api.php', 'config.php', 'index.html', 'director.html', 'timer.js', 'qrcode.js', 'display.js', 'director.js', 'app', 'app/index.html', 'app/app.js', '.htaccess', 'data/.htaccess'] as $f) {
+  foreach (['.', 'data', 'api.php', 'config.php', 'index.html', 'director.html', 'timer.js', 'qrcode.js', 'display.js', 'director.js', 'app', 'app/index.html', 'app/app.js', 'app/libsync.js', '.htaccess', 'data/.htaccess'] as $f) {
     $p = @fileperms("$base/$f");
     if ($p !== false && ($p & 0002)) $loose[] = $f === '.' ? 'the main folder' : $f;
   }
@@ -238,6 +260,18 @@ function warnings() {
   foreach (['.htaccess', 'data/.htaccess', 'data/index.html'] as $f)
     if (!file_exists("$base/$f")) $w[] = "The protection file $f is missing: upload it again (it is a hidden file, some FTP programs skip it).";
   return $w;
+}
+// data/library.json: {rev, library}; rev grows at every save, so a device that saved from an old copy is told
+function library_file($fn) {
+  $fh = @fopen(LIBRARY_FILE, 'c+');
+  if (!$fh) return ['type' => 'library', 'rev' => 0, 'library' => null, 'error' => 'not writable'];
+  flock($fh, LOCK_EX);
+  $L = json_decode(stream_get_contents($fh) ?: 'null', true);
+  $L = ['rev' => max(0, (int)($L['rev'] ?? 0)), 'library' => library_in($L['library'] ?? null)];
+  $new = $fn($L);
+  if ($new !== null) { ftruncate($fh, 0); rewind($fh); fwrite($fh, json_encode($new, JSON_UNESCAPED_UNICODE)); fflush($fh); $L = $new; }
+  flock($fh, LOCK_UN); fclose($fh);
+  return ['type' => 'library', 'rev' => $L['rev'], 'library' => $L['library']];
 }
 function state_for_director($S) {
   return ['type' => 'state', 'online' => online($S), 'codeRequired' => ENSEMBLE_CODE !== '', 'code' => ENSEMBLE_CODE,
@@ -300,8 +334,24 @@ switch ($a) {
     if ($a !== 'logout') conductor_seen($S, $token, $dirty);
     $at = now_ms() + $delay; // instant at which a command takes effect, the same for every display
     $running = $S['mode'] === 'run' && $S['since'] !== null && $S['until'] === null;
+    $reply = null; // set by the actions that answer with something other than the timer's state
     switch ($a) {
       case 'state': break;
+      case 'library': // the conductor's setlists as saved on the server (library null: never saved)
+        $reply = library_file(function ($L) { return null; });
+        break;
+      case 'library_save': { // saved only over the copy the device last saw; otherwise the newer copy goes back (conflict)
+        $lib = library_in($in['library'] ?? null);
+        if ($lib === null) { $reply = ['type' => 'error']; break; }
+        $base = int_in($in['base'] ?? -1, -1, PHP_INT_MAX);
+        $conflict = false;
+        $reply = library_file(function ($L) use ($lib, $base, &$conflict) {
+          if ($L['library'] !== null && $base !== $L['rev']) { $conflict = true; return null; }
+          return ['rev' => $L['rev'] + 1, 'library' => $lib];
+        });
+        if ($conflict) $reply['conflict'] = true;
+        break;
+      }
       case 'logout': { // closes the timer too, unless another conductor is at work right now
         unset($A['tokens'][token_hash($token)]); auth_save($A);
         unset($S['conductors'][substr(token_hash($token), 0, 16)]);
@@ -366,7 +416,7 @@ switch ($a) {
         if (isset($in['vibrate'])) { $S['vibrate'] = (bool)$in['vibrate']; $S['rev']++; $dirty = true; }
         break;
     }
-    out(state_for_director($S));
+    out($reply ?? state_for_director($S));
   }
 }
 
