@@ -14,8 +14,9 @@
   Header set X-Robots-Tag "noindex, nofollow, noarchive"
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "no-referrer"
-  # the pages cannot be shown inside another site, and run only the scripts of this folder
-  Header set X-Frame-Options "DENY"
+  # the pages cannot be shown inside another site (frame-ancestors), and run only the scripts of this folder.
+  # No X-Frame-Options: frame-ancestors replaces it in current browsers, and many hostings already send
+  # X-Frame-Options: SAMEORIGIN; a second, different value would make browsers ignore both.
   Header set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 </IfModule>
 

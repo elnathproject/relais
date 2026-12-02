@@ -47,6 +47,7 @@
   }
   function showLogin(msg) {
     token = null; ss.del('relais.token');
+    releaseAwake(); // logged out or session expired: the screen may dim again
     $('login').hidden = false; $('loginMsg').textContent = msg;
     $('pw').focus();
   }
@@ -67,6 +68,8 @@
       token = j.token; ss.set('relais.token', token, remember);
       $('login').hidden = true; $('pw').value = ''; $('loginMsg').textContent = '';
       pickUp();
+      syncLibrary();
+      keepAwake();
     } catch (err) { if (err.message !== 'https') $('loginMsg').textContent = 'The server does not answer.'; }
   });
   $('logout').addEventListener('click', async () => {
@@ -112,6 +115,36 @@
   const readLib = () => { try { return cleanLib(JSON.parse(localStorage.getItem('relais-library-v1') || 'null')) || { setlists: [] }; } catch (e) { return { setlists: [] }; } };
   let lib = readLib();
   window.addEventListener('storage', e => { if (e.key === 'relais-library-v1') lib = readLib(); });
+  // The setlists are kept on the server too (app/libsync.js): after the login this browser gets
+  // those saved from any other browser, and sends its own.
+  function syncLibrary() {
+    if (!window.RelaisLib) return;
+    RelaisLib.start({ setLocal: x => {
+      try { localStorage.setItem('relais-library-v1', JSON.stringify(x)); } catch (e) {}
+      lib = readLib();
+    } });
+  }
+  // The piece on the displays may be missing from the setlists of this browser (loaded from another
+  // device, or deleted since): "Save to setlists" adds it, with the next piece of the setlist if known.
+  const same = (a, b) => JSON.stringify(RelaisLib.strip({ setlists: [{ name: '', pieces: [a] }] }))
+                      === JSON.stringify(RelaisLib.strip({ setlists: [{ name: '', pieces: [b] }] }));
+  const known = w => lib.setlists.some(l => l.pieces.some(x => same(x, w)));
+  $('saveBtn').addEventListener('click', e => {
+    e.currentTarget.blur();
+    if (!S || !S.piece || !window.RelaisLib) return;
+    lib = readLib();
+    const name = S.setlist || S.piece.name || 'Recovered';
+    let l = S.list ? lib.setlists.find(x => x.name === name) : null;
+    if (!l) { l = { name, pieces: [] }; lib.setlists.push(l); }
+    if (!known(S.piece)) l.pieces.splice(Math.min(S.list ? S.pos : l.pieces.length, l.pieces.length), 0, S.piece);
+    if (S.list && S.next && !known(S.next)) {
+      const at = l.pieces.findIndex(x => same(x, S.piece));
+      l.pieces.splice(at + 1, 0, S.next);
+    }
+    try { localStorage.setItem('relais-library-v1', JSON.stringify(lib)); } catch (err) {}
+    RelaisLib.changed();
+    $('saveBtn').hidden = true;
+  });
   // what this page loaded last: setlist index, piece index, played as a setlist
   let cur = null;
   try { cur = JSON.parse(sessionStorage.getItem('relais.cur') || 'null'); } catch (e) {}
@@ -247,6 +280,37 @@
   stepper($('seekMinus'), -1); stepper($('seekPlus'), 1);
   $('seekHome').addEventListener('click', () => setSeek({ k: 0, ms: 0 }));
 
+  // ---- screen kept on while logged in, as on the performers' displays ----
+  // The browser drops the lock when the page is hidden (other app, screen off): it is asked
+  // again when the page comes back, and at the next touch or pedal press if a request was refused.
+  let wake = null;
+  async function keepAwake() {
+    if (!token || wake || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {}
+  }
+  function releaseAwake() { if (wake) { wake.release().catch(() => {}); wake = null; } }
+  document.addEventListener('visibilitychange', keepAwake);
+  document.addEventListener('pointerdown', keepAwake);
+  document.addEventListener('keydown', keepAwake); // a pedal press counts as a touch
+
+  // ---- full screen ----
+  // Not available on iPhone (Safari has no full screen for pages): the button stays hidden there.
+  const root = document.documentElement, fsB = $('fsBtn');
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (root.requestFullscreen || root.webkitRequestFullscreen) fsB.hidden = false;
+  fsB.addEventListener('click', e => {
+    e.currentTarget.blur();
+    try {
+      const p = fsElement() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+                            : (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen());
+      p && p.catch && p.catch(() => {});
+    } catch (err) {}
+    keepAwake();
+  });
+  const fsChanged = () => { fsB.textContent = fsElement() ? 'Exit full screen' : 'Full screen'; };
+  document.addEventListener('fullscreenchange', fsChanged);
+  document.addEventListener('webkitfullscreenchange', fsChanged);
+
   // ---- settings: vibration, address, QR code ----
   function displayAddress() {
     const u = new URL('./', location.href);
@@ -286,6 +350,7 @@
   function update() {
     if (!S) return;
     $('online').textContent = S.online === 1 ? '1 display' : `${S.online} displays`;
+    $('saveBtn').hidden = !(S.piece && window.RelaisLib) || known(S.piece);
     $('warnings').textContent = '';
     S.warnings.forEach(w => $('warnings').append(h('div', { className: 'warn', textContent: w })));
     const s = JSON.stringify([S.vibrate, S.code, S.codeRequired, S.closeAfter]);
@@ -371,7 +436,7 @@
     requestAnimationFrame(frame);
   }
 
-  if (token) { $('login').hidden = true; api('state').then(pickUp).catch(() => {}); }
+  if (token) { $('login').hidden = true; keepAwake(); api('state').then(() => { pickUp(); syncLibrary(); }).catch(() => {}); }
   else $('pw').focus();
   poll();
   requestAnimationFrame(frame);

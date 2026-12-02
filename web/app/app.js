@@ -79,8 +79,11 @@
   let lib = null;
   try { lib = clean.library(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch (e) {}
   if (!lib) lib = example();
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(lib)); } catch (e) {} }
-  save();
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(lib)); } catch (e) {}
+    if (CONDUCTOR && window.RelaisLib) RelaisLib.changed(); // web version: the setlists follow to the server
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(lib)); } catch (e) {}
 
   const fmtDur = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60, p = n => String(n).padStart(2, '0');
                         return h ? `${h}:${p(m)}:${p(r)}` : `${m}:${p(r)}`; };
@@ -703,6 +706,23 @@
   if (CONDUCTOR) {
     $('toConductor').hidden = false;
     $('toConductor').addEventListener('click', () => { location.href = '../director.html'; });
+    // the conductor's setlists are kept on the server too (libsync.js): the same in every browser
+    if (window.RelaisLib) {
+      let told = '';
+      RelaisLib.start({
+        setLocal: x => {
+          lib = clean.library(x) || { setlists: [] };
+          try { localStorage.setItem(STORE, JSON.stringify(lib)); } catch (e) {}
+          if (view === 'library') renderLibrary();
+        },
+        canPull: () => view === 'library',
+        status: st => {
+          if (st === told) return; told = st;
+          if (st === 'offline') toast('Setlists not saved on the server: kept in this browser for now.');
+          if (st === 'too-large') toast('Too many setlists to save on the server: kept in this browser.');
+        },
+      });
+    }
   }
   go('library');
 })();
