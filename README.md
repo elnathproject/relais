@@ -78,7 +78,7 @@ To update, install the new APK over the old one. If Android refuses because the 
 - `.github/workflows/build.yml`: the automatic build on GitHub.
 - `web/`: the web version for ensembles (conductor and displays), described in its own README.
 - `docs/screenshots/`: the images of this page.
-- `LICENSE`: the MIT License.
+- `LICENSE`: the GNU General Public License, version 3.
 
 
 ## Credits
@@ -87,4 +87,6 @@ Designed and built by Alessandro Ciccarelli (Elnath Project), [alessandrociccare
 
 ## License
 
-Relais is released under the [MIT License](LICENSE).
+Copyright (C) 2026 Elnath Project.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (GPL-3.0-or-later). It is distributed WITHOUT ANY WARRANTY. The full text is in [LICENSE](LICENSE).

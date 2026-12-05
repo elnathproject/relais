@@ -1,7 +1,7 @@
 /*
  * Relais for ensembles: the conductor's setlists, kept on the server as well as in the browser.
  * Copyright (c) 2026 Elnath Project (Alessandro Ciccarelli)
- * Released under the MIT License: see the LICENSE file.
+ * Released under the GNU General Public License, version 3 or later: see the LICENSE file.
  *
  * The editor keeps the setlists in the browser (localStorage, key relais-library-v1). In the web
  * version, for a logged-in conductor, this file keeps a copy on the server (api.php, actions

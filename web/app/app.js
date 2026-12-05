@@ -3,7 +3,7 @@
  * (as an asset, see app/build.gradle.kts) and in the web version for ensembles, where it is the
  * conductor's editor of setlists (web/app/, opened from director.html).
  * Copyright (c) 2026 Elnath Project (Alessandro Ciccarelli)
- * Released under the MIT License: see the LICENSE file.
+ * Released under the GNU General Public License, version 3 or later: see the LICENSE file.
  */
 (() => {
   const $ = id => document.getElementById(id);

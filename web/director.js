@@ -1,7 +1,7 @@
 /*
  * Relais for ensembles: the conductor's page.
  * Copyright (c) 2026 Elnath Project (Alessandro Ciccarelli)
- * Released under the MIT License: see the LICENSE file.
+ * Released under the GNU General Public License, version 3 or later: see the LICENSE file.
  */
 'use strict';
 (() => {

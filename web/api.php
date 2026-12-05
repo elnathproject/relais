@@ -3,7 +3,7 @@
  * Relais for ensembles: one piece of sequential countdowns, controlled by a conductor and
  * shown on every display.
  * Copyright (c) 2026 Elnath Project (Alessandro Ciccarelli)
- * Released under the MIT License: see the LICENSE file.
+ * Released under the GNU General Public License, version 3 or later: see the LICENSE file.
  *
  * The state lives in data/state.json; the pages poll it every 0.6 s, and receive the whole
  * state only when it has changed (rev). The server never sends the remaining seconds: it sends

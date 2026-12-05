@@ -1,7 +1,7 @@
 /*
  * Relais for ensembles: code shared by the conductor's page and the displays.
  * Copyright (c) 2026 Elnath Project (Alessandro Ciccarelli)
- * Released under the MIT License: see the LICENSE file.
+ * Released under the GNU General Public License, version 3 or later: see the LICENSE file.
  */
 'use strict';
 const Relais = (() => {
