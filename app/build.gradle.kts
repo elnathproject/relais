@@ -11,8 +11,8 @@ android {
         applicationId = "com.ciccarelli.relais"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.7.0"
+        versionCode = 7
+        versionName = "0.7.1"
     }
 
     // The interface of the app (index.html, app.js) lives in web/app/: the same files are the

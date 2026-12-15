@@ -1,0 +1,1 @@
+Relais is now free software under the GNU GPL, version 3 or later, as the "i" panel says. Texts, icon and screenshots for the app's page on F-Droid. Web version for ensembles: the conductor's setlists are kept on the server, the same in every browser, and the conductor's page keeps the screen on and can go full screen.
