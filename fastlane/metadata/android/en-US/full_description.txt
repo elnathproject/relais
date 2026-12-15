@@ -1,0 +1,24 @@
+Relais is a timer for performers. A piece is a chain of sections, each in its own colours: countdowns, which hand over to the next section by themselves at zero, and timers, which count up until the performer moves on. Pieces are kept in setlists and played in order, with a title screen before each one. The whole player can be run with a Bluetooth page-turner pedal, the kind musicians use to turn the pages of a PDF score, so the hands stay free for an instrument.
+
+<b>Bluetooth pedal</b>
+Pair the pedal in the Bluetooth settings of Android as a keyboard, then open Relais. On the title of a piece, right starts it. On a countdown, right pauses and resumes, left resets to the title. On a timer, a short press of right pauses and resumes; holding it for 2 seconds moves on to the next section. Arrow keys, Page Up and Page Down, Space and Enter are all recognised, so any pedal mode works, as does a Bluetooth keyboard.
+
+<b>Features</b>
+<ul>
+<li>Up to 99 sections per piece: countdowns from one second to 999:59, and timers of open length</li>
+<li>Background and digit colours for every section, so the parts of a piece can be told apart at a glance</li>
+<li>When a new countdown begins, its digits blink in step with the seconds, so the count is never hidden</li>
+<li>Setlists played in order: the title of each piece waits for the pedal, and the next title appears when a piece ends</li>
+<li>Start from any point: on the title, the coloured bar works like the progress bar of an audio player</li>
+<li>Seven-segment LED digits that fill the whole screen, in portrait and in landscape</li>
+<li>Setlists, pieces and sections can be reordered and duplicated</li>
+<li>Import and export of a setlist or of the whole library as a JSON file</li>
+<li>Silent by default; with sound on, a double tone and a vibration at each change</li>
+<li>Screen stays on while the app is open</li>
+<li>Instructions for the pedal, the seek bar and import and export in the app itself</li>
+<li>Works fully offline: no internet permission, no ads, no tracking</li>
+</ul>
+
+Time is always computed from the system clock rather than by counting ticks, so it stays accurate even if the phone slows the app down.
+
+Relais is the sibling of Élan, a countdown that turns into a stopwatch. Free software, released under the GNU General Public License, version 3 or later.

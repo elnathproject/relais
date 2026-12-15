@@ -78,6 +78,7 @@ To update, install the new APK over the old one. If Android refuses because the 
 - `.github/workflows/build.yml`: the automatic build on GitHub.
 - `web/`: the web version for ensembles (conductor and displays), described in its own README.
 - `docs/screenshots/`: the images of this page.
+- `fastlane/metadata/android/en-US/`: the texts and images of the app's page on F-Droid, with a changelog for each version (`changelogs/<versionCode>.txt`, which is also the text of the GitHub release); `fdroid/`: the draft of the F-Droid metadata file.
 - `LICENSE`: the GNU General Public License, version 3.
 
 
