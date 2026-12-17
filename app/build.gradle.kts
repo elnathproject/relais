@@ -13,11 +13,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.ciccarelli.relais"
+        applicationId = "com.alessandrociccarelli.relais"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.8.1"
+        versionCode = 10
+        versionName = "0.8.2"
     }
 
     // The interface of the app (index.html, app.js) lives in web/app/: the same files are the

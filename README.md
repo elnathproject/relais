@@ -69,7 +69,7 @@ To install it on your phone:
 2. Open the downloaded file. The first time, Android asks you to allow installs from that source (your browser or file manager): allow it.
 3. Google Play Protect may warn that the developer is unknown; choose to install anyway.
 
-To update, install the new APK over the old one: the setlists stay. Versions up to 0.8.0 were signed with a different key each time, so moving from one of them to 0.8.1 or later needs one last reinstall: export your setlists, uninstall the old version, install the new one and import them again. Uninstalling deletes the setlists stored in the app.
+To update, install the new APK over the old one: the setlists stay. From version 0.8.2 the app has a new identifier, `com.alessandrociccarelli.relais`, so Android sees it as a different app from versions up to 0.8.1: export your setlists from the old version, uninstall it, install the new one and import them again. Uninstalling deletes the setlists stored in the app.
 
 ## Project structure
 
