@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Fixed signing key from the repository secrets (RELAIS_KEYSTORE_BASE64, decoded by the workflow into
+// the file named by RELAIS_KEYSTORE, and RELAIS_KEYSTORE_PASSWORD). With the same key every new version
+// installs over the previous one and keeps the setlists.
+val releaseKeystore: String? = System.getenv("RELAIS_KEYSTORE")
+
 android {
     namespace = "com.ciccarelli.relais"
     compileSdk = 34
@@ -11,8 +16,8 @@ android {
         applicationId = "com.ciccarelli.relais"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.8.1"
     }
 
     // The interface of the app (index.html, app.js) lives in web/app/: the same files are the
@@ -23,9 +28,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELAIS_KEYSTORE_PASSWORD")
+                keyAlias = "relais"
+                keyPassword = System.getenv("RELAIS_KEYSTORE_PASSWORD")
+                storeType = "pkcs12"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

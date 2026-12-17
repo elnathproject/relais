@@ -69,7 +69,7 @@ To install it on your phone:
 2. Open the downloaded file. The first time, Android asks you to allow installs from that source (your browser or file manager): allow it.
 3. Google Play Protect may warn that the developer is unknown; choose to install anyway.
 
-To update, install the new APK over the old one. If Android refuses because the signature differs, export your setlists first, uninstall the old version, install the new one and import them again: the setlists are stored inside the app and are lost when it is uninstalled.
+To update, install the new APK over the old one: the setlists stay. Versions up to 0.8.0 were signed with a different key each time, so moving from one of them to 0.8.1 or later needs one last reinstall: export your setlists, uninstall the old version, install the new one and import them again. Uninstalling deletes the setlists stored in the app.
 
 ## Project structure
 

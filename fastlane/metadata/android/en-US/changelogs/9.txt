@@ -1,0 +1,1 @@
+From this version on, updates install over the app and keep your setlists: every APK is now signed with the same key. Coming from 0.8.0 or earlier, one last reinstall is needed: first save your setlists with Export, then uninstall Relais, install this version and bring them back with Import. The app itself is unchanged.

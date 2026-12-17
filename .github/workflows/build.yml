@@ -22,11 +22,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      - name: Signing key from the repository secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELAIS_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Missing secret RELAIS_KEYSTORE_BASE64: the APK would not be signed with the fixed key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/relais.p12"
+          echo "RELAIS_KEYSTORE=$RUNNER_TEMP/relais.p12" >> "$GITHUB_ENV"
+
       - name: Build
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          RELAIS_KEYSTORE_PASSWORD: ${{ secrets.RELAIS_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Relais.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Relais.apk
 
       - name: Keep the APK of every build
         uses: actions/upload-artifact@v4
@@ -50,3 +63,7 @@ jobs:
           body_path: release_body.txt
           files: Relais.apk
           make_latest: true
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/relais.p12"
