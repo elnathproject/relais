@@ -11,7 +11,7 @@ Relais is an Android timer for performers. A **piece** is a chain of sections, e
   <img src="docs/screenshots/4-countdown.png" width="200" alt="Second countdown of the piece, in its own colours">
 </p>
 
-From left: the setlists; editing a piece; the title of a piece, waiting for the pedal, with the head of the bar set to start from 20:00; the second countdown of the piece, in its own colours.
+From left: the setlists; editing a piece; the title of a piece, waiting for the pedal, with the head of the bar set to start from 20:00; the second countdown of the piece, in its own colours, with the overall time of the piece in the box above the digits.
 
 <p>
   <img src="docs/screenshots/5-countdown-landscape.png" width="410" alt="Countdown in landscape">

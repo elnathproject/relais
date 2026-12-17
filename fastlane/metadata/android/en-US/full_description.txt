@@ -7,6 +7,7 @@ Pair the pedal in the Bluetooth settings of Android as a keyboard, then open Rel
 <ul>
 <li>Up to 99 sections per piece: countdowns from one second to 999:59, and timers of open length</li>
 <li>Background and digit colours for every section, so the parts of a piece can be told apart at a glance</li>
+<li>Overall time: a small box above the digits shows the time elapsed in the whole piece and its length</li>
 <li>When a new countdown begins, its digits blink in step with the seconds, so the count is never hidden</li>
 <li>Setlists played in order: the title of each piece waits for the pedal, and the next title appears when a piece ends</li>
 <li>Start from any point: on the title, the coloured bar works like the progress bar of an audio player</li>

@@ -1,0 +1,1 @@
+Overall time: while a piece runs, a small box above the digits, always in the same colours, shows the time elapsed in the whole piece and its length. Time spent in timers is counted; with timers, the length is that of the countdowns, followed by + ∞. Also in the web version for ensembles, on the displays and on the conductor's page.
