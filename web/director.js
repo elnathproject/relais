@@ -423,6 +423,7 @@
       mainB.textContent = 'End'; mainB.disabled = true; $('reset').textContent = '‹ Back'; $('reset').disabled = !mine();
     } else { // run, done
       colors(v.bg, v.fg);
+      Relais.showOverall($('overallNow'), $('overallLen'), v);
       Relais.draw($('digits'), $('fit'), v.text, v.fg, v.lit);
       lab.textContent = v.kind === 'done' ? `End · ${v.piece.name}` : S.until !== null ? `Paused · ${v.i + 1}/${v.n}`
                       : v.waiting ? 'Starting…' : `${v.i + 1}/${v.n} · ${v.piece.name}${v.timer ? ' · timer' : ''}`;

@@ -51,6 +51,13 @@
   body:not([data-kind="title"]):not([data-kind="next"]) #info { display:none; }
   body[data-kind="title"] #digits, body[data-kind="next"] #digits, body[data-kind="end"] #digits, body[data-kind="idle"] #digits { display:none; }
   body[data-kind="run"] #ttlBox, body[data-kind="done"] #ttlBox { display:none; }
+/* overall time of the piece (elapsed / length): the same colours whatever the section, in a row of
+   its own above the digits, below the camera cutout if there is one */
+#overall { flex: none; align-self: center; max-width: 100%; margin: 6px auto 0; padding: .2em .6em;
+  background: #14171a; color: #f5f5f5; border: 1px solid #6b7478; border-radius: 8px;
+  font: 600 clamp(18px, 6vmin, 44px)/1.2 ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, monospace; white-space: nowrap; overflow: hidden; }
+#overallLen { color: #a9b2b5; font-weight: 400; }
+body:not([data-kind="run"]):not([data-kind="done"]) #overall { display: none; }
   /* first screen: one tap allows full screen, screen kept on and vibration */
   #gate { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
     background:var(--bg); text-align:center; padding:24px; cursor:pointer; }
@@ -81,6 +88,7 @@
 
 <div id="stage">
   <div id="bar"><i id="dot"></i><span id="label">Waiting for the conductor</span></div>
+  <div id="overall"><span id="overallNow"></span><span id="overallLen"></span></div>
   <div id="fit">
     <canvas id="digits" role="img" aria-label="00:00"></canvas>
     <div id="ttlBox"><div id="ttl" role="heading" aria-level="1"></div></div>

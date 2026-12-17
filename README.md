@@ -21,6 +21,7 @@ From left: the setlists; editing a piece; the title of a piece, waiting for the 
 
 - **Sequential countdowns.** Each piece holds up to 99 countdowns, from one second to 999:59. At zero the next countdown starts without any input.
 - **Timers.** Besides countdowns, a piece can hold timers: sections of open length that count up from 0:00 until the performer moves on. Hold the right pedal for 2 seconds (a ring fills meanwhile), or tap *Next ›*, to go to the next section; a short press pauses and resumes. In the coloured bars a timer is striped.
+- **Overall time.** While a piece runs, a small box above the digits, always in the same colours, shows the time elapsed in the whole piece and its length, for example 08:33 / 31:14. With timers, the time spent in them is counted, and the length is that of the countdowns followed by + ∞.
 - **Colours per countdown.** Every countdown has its own background and digit colour, chosen freely or from ready-made pairs, so the sections of a piece can be told apart at a glance.
 - **Blinking in time.** When a new countdown begins, its digits blink for three seconds in step with the seconds: each new value appears lit at the instant it changes, so the count is never hidden.
 - **Setlists played in order.** Start a setlist and every piece opens on its title, shown full screen and static until you start it. When the last countdown of a piece ends, the title of the next piece appears; after the last piece, an end screen.

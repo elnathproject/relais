@@ -91,6 +91,7 @@
       colors(v.bg, v.fg);
       if (v.kind === 'run' && last.kind === 'run' && v.i > last.i) vibrate();
       if (v.kind === 'done' && last.kind === 'run') vibrate();
+      Relais.showOverall($('overallNow'), $('overallLen'), v);
       Relais.draw($('digits'), $('fit'), v.text, v.fg, v.lit);
       label.textContent = v.kind === 'done' ? `End · ${v.piece.name}` : v.paused ? `Paused · ${v.i + 1}/${v.n}`
                         : v.waiting ? 'Starting' : `${v.i + 1}/${v.n} · ${v.piece.name}${v.timer ? ' · timer' : ''}`;

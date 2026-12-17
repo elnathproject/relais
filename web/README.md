@@ -10,6 +10,8 @@ The server never sends the remaining seconds. It sends the piece (lengths and co
 
 A timer is the one point the clock cannot foresee: the run stops there until the conductor moves on, and the server accepts that command only for the timer the run is actually on, so a late or repeated press does nothing. The new section starts on every display one second later, like any other command.
 
+The small box above the digits shows the time elapsed in the whole piece and its length, on the displays and on the conductor's page. The server sends only the overall time at which the current run of sections began; the displays add the rest from the clock.
+
 The end of a piece is computed the same way: the server also sends the next piece of the setlist, and every display shows its title as soon as the current piece ends, even if the conductor's page is asleep at that moment.
 
 A display that reloads, or whose screen turns off and on again, shows the right screen at once.

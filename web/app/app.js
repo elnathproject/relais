@@ -365,12 +365,14 @@
   // section P.base, P.off ms into it, at instant P.startAt (moved forward by every pause), and goes on
   // through the countdowns until it meets a timer, where it stays. Moving on from a timer starts a new
   // chain at the next section. Everything on screen is computed from the clock and these three values.
+  // P.spent is the overall time of the piece when the chain began: the countdowns before the start
+  // position, then, at every move on from a timer, the time really elapsed, timers included.
   // The start position chosen on the title is P.seek = {k: section, ms: into it; 0 for a timer}.
   function openPlayer(id, asList) {
     const f = findPiece(id); if (!f) return;
     if (CONDUCTOR) { handOver(f, asList); return; }
     P = { l: f.l, list: !!asList, seq: asList ? f.l.pieces : [f.w], i: asList ? f.i : 0,
-          mode: 'title', base: 0, off: 0, startAt: 0, pausedAt: null, fresh: false, idx: 0, doneAt: 0 };
+          mode: 'title', base: 0, off: 0, spent: 0, startAt: 0, pausedAt: null, fresh: false, idx: 0, doneAt: 0 };
     pl.dataset.list = asList ? '1' : '0';
     go('player'); keepAwake(); toTitle(P.i, false);
   }
@@ -452,6 +454,12 @@
     setMode('done'); P.doneAt = now() - overMs; pl.classList.remove('timer');
     mainB.textContent = 'End'; mainB.disabled = true; immerse(); loop();
   }
+  // the small box above the digits: time elapsed in the whole piece / its length
+  function overall(ms) {
+    const a = fmt(Math.floor(ms / 1000)), b = ` / ${fmt(total(P.w))}${hasTimer(P.w) ? ' + ∞' : ''}`;
+    if ($('overallNow').textContent !== a) $('overallNow').textContent = a;
+    if ($('overallLen').textContent !== b) $('overallLen').textContent = b;
+  }
   function render() {
     const t = now(), segs = P.w.segments, n = segs.length;
     let text, g, lit;
@@ -460,6 +468,7 @@
       if (c.over) { finish(c.ms); return; }
       if (c.k !== P.idx) { if (c.k > P.idx) signal(); P.idx = c.k; } // a new section while watching: tone / vibration if Sound is on
       g = segs[c.k];
+      overall(P.spent + t - P.startAt);
       const timer = isTimer(g);
       pl.classList.toggle('timer', timer);
       // a countdown shows the time left, a timer the time elapsed; both blink in time for three
@@ -471,6 +480,7 @@
       $('nextPiece').disabled = !timer;
     } else if (P.mode === 'done') {
       g = segs[n - 1]; text = fmt(0); lit = blinkLit(t - P.doneAt);
+      overall(P.spent + P.doneAt - P.startAt);
       label.textContent = `End · ${P.w.name}`;
     } else return;
     colors(g.bg, g.fg);
@@ -520,7 +530,7 @@
   function start() {
     unlockAudio(); stopClock();
     // from the position of the seek bar: a chain starting there, as if that much of the section had run
-    setMode('run'); P.base = P.seek.k; P.off = P.seek.ms; P.startAt = Date.now(); P.fresh = false; P.idx = P.seek.k;
+    setMode('run'); P.base = P.seek.k; P.off = P.seek.ms; P.spent = P.w.segments.slice(0, P.base).reduce((a, s) => a + (isTimer(s) ? 0 : s.s * 1000), 0) + P.off; P.startAt = Date.now(); P.fresh = false; P.idx = P.seek.k;
     mainB.textContent = 'Pause'; $('reset').textContent = 'Reset'; $('reset').disabled = false;
     cur = { text: '', fg: '', lit: true };
     keepAwake(); loop(); immerse(); goFull();
@@ -535,11 +545,11 @@
   // last section the piece is over. Works from a paused timer too, and resumes.
   function advance() {
     if (!P || P.mode !== 'run') return;
-    const c = chainAt(now() - P.startAt);
+    const el = now() - P.startAt, c = chainAt(el);
     if (c.over || !isTimer(P.w.segments[c.k])) return;
     const paused = P.pausedAt !== null;
     P.pausedAt = null; pl.classList.remove('paused'); mainB.textContent = 'Pause';
-    P.base = c.k + 1; P.off = 0; P.startAt = Date.now(); P.fresh = true;
+    P.spent += el; P.base = c.k + 1; P.off = 0; P.startAt = Date.now(); P.fresh = true;
     if (P.base >= P.w.segments.length) { finish(0); return; }
     loop(); if (paused) immerse();
   }

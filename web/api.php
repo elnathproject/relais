@@ -104,6 +104,12 @@ function chain_k($S, $t) {
   }
   return $n;
 }
+// overall time of the piece at a start position, in ms: the countdowns before it, and the ms into its section
+function before($w, $pos) {
+  $ms = $pos['ms'];
+  foreach (array_slice($w['segments'], 0, $pos['k']) as $g) if (!isset($g['t'])) $ms += $g['s'] * 1000;
+  return $ms;
+}
 // a start position {k: section, ms: into it, in whole seconds}; a timer always starts from its beginning
 function seek_in($w, $pos) {
   $n = count($w['segments']); $pos = is_array($pos) ? $pos : [];
@@ -195,6 +201,7 @@ $DEFAULTS = [
   'seek' => null,       // start position {k: section, ms: into it} (seek bar of the title)
   'base' => 0,          // section the current chain started from: the chain runs through the countdowns
   'off' => 0,           //   from there, `off` ms into it, and stops at a timer until the conductor moves on
+  'spent' => 0,         // overall time of the piece when the chain began, in ms, timers included
   'fresh' => false,     // the chain started by moving on from a timer: its first section blinks
   'acc' => 0,           // ms elapsed in the runs that are over
   'since' => null,      // server instant at which the current run starts (null: stopped)
@@ -217,6 +224,7 @@ $S['seek'] = $S['piece'] ? seek_in($S['piece'], $S['seek']) : ['k' => 0, 'ms' =>
 $S['base'] = $S['piece'] ? int_in($S['base'], 0, count($S['piece']['segments'])) : 0; // = count: the piece is over
 $S['off'] = $S['piece'] && $S['base'] < count($S['piece']['segments']) && !isset($S['piece']['segments'][$S['base']]['t'])
   ? int_in($S['off'], 0, $S['piece']['segments'][$S['base']]['s'] * 1000) : 0;
+$S['spent'] = max(0, (int)$S['spent']);
 $S['fresh'] = (bool)$S['fresh'];
 $S['acc'] = max(0, (int)$S['acc']);
 $S['since'] = $S['mode'] === 'run' && is_numeric($S['since']) ? (int)$S['since'] : null;
@@ -238,7 +246,7 @@ $delay = max(0, min(5000, (int)SYNC_DELAY_MS));
 // what every page needs to draw the timer
 function timer($S) {
   $t = ['rev' => $S['rev'], 'now' => now_ms()];
-  foreach (['mode', 'piece', 'next', 'list', 'setlist', 'pos', 'count', 'seek', 'base', 'off', 'fresh', 'acc', 'since', 'until', 'vibrate'] as $k) $t[$k] = $S[$k];
+  foreach (['mode', 'piece', 'next', 'list', 'setlist', 'pos', 'count', 'seek', 'base', 'off', 'spent', 'fresh', 'acc', 'since', 'until', 'vibrate'] as $k) $t[$k] = $S[$k];
   return $t;
 }
 function online($S) {
@@ -369,7 +377,7 @@ switch ($a) {
         $S['count'] = int_in($in['count'] ?? 1, 1, 999); $S['pos'] = int_in($in['pos'] ?? 0, 0, $S['count'] - 1);
         $S['seek'] = seek_in($w, $in['seek'] ?? null);
         $S['acc'] = 0; $S['since'] = null; $S['until'] = null; $S['mode'] = 'title';
-        if (!empty($in['start'])) { $S['mode'] = 'run'; $S['base'] = $S['seek']['k']; $S['off'] = $S['seek']['ms']; $S['fresh'] = false; $S['since'] = $at; }
+        if (!empty($in['start'])) { $S['mode'] = 'run'; $S['base'] = $S['seek']['k']; $S['off'] = $S['seek']['ms']; $S['spent'] = before($S['piece'], $S['seek']); $S['fresh'] = false; $S['since'] = $at; }
         $S['rev']++; $dirty = true;
         break;
       }
@@ -381,7 +389,7 @@ switch ($a) {
         break;
       case 'start': // from the title, at the start position: a chain from that section
         if ($S['mode'] === 'title') {
-          $S['mode'] = 'run'; $S['base'] = $S['seek']['k']; $S['off'] = $S['seek']['ms']; $S['fresh'] = false;
+          $S['mode'] = 'run'; $S['base'] = $S['seek']['k']; $S['off'] = $S['seek']['ms']; $S['spent'] = before($S['piece'], $S['seek']); $S['fresh'] = false;
           $S['acc'] = 0; $S['since'] = $at; $S['until'] = null; $S['rev']++; $dirty = true;
         }
         break;
@@ -390,6 +398,7 @@ switch ($a) {
         // accepted only if the chain is on that timer now: a late or repeated command does nothing
         if ($S['mode'] === 'run' && $S['since'] !== null && $k >= 0 && $k < count($S['piece']['segments'])
             && isset($S['piece']['segments'][$k]['t']) && chain_k($S, now_ms()) === $k) {
+          $S['spent'] += $S['acc'] + max(0, min($at, $S['until'] ?? PHP_INT_MAX) - $S['since']);
           $S['base'] = $k + 1; $S['off'] = 0; $S['fresh'] = true; // base = number of sections: the piece is over
           $S['acc'] = 0; $S['since'] = $at; $S['until'] = null; $S['rev']++; $dirty = true;
         }

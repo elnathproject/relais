@@ -181,18 +181,27 @@ const Relais = (() => {
     const run = s.since === null ? 0 : Math.max(0, Math.min(t, s.until ?? Infinity) - s.since);
     const paused = s.until !== null && t >= s.until;
     const c = chainAt(w, s.base, s.off, s.acc + run);
+    // time elapsed in the whole piece, timers included: before this chain (`spent`) and in it
+    const overall = (s.spent || 0) + s.acc + run - (c.over ? c.ms : 0);
     if (!c.over) {
       const g = w.segments[c.k], timer = isTimer(g);
-      return { kind: 'run', piece: w, i: c.k, n, timer, paused, waiting, bg: g.bg, fg: g.fg,
+      return { kind: 'run', overall, piece: w, i: c.k, n, timer, paused, waiting, bg: g.bg, fg: g.fg,
                text: timer ? fmt(Math.floor(c.ms / 1000)) : fmt(Math.ceil((secLen(w, c.k) - c.ms) / 1000)),
                lit: (c.k > s.base || s.fresh) ? blinkLit(c.ms - (c.k === s.base ? s.off : 0)) : true };
     }
     if (s.list && s.next) { const g = s.next.segments[0]; return { kind: 'next', piece: s.next, seek: { k: 0, ms: 0 }, n: s.next.segments.length, bg: g.bg, fg: g.fg }; }
     if (s.list) return { kind: 'end', bg: '#0d0f10', fg: '#f2a541' };
     const g = w.segments[n - 1];
-    return { kind: 'done', piece: w, i: n - 1, n, text: fmt(0), bg: g.bg, fg: g.fg, lit: blinkLit(c.ms) };
+    return { kind: 'done', overall, piece: w, i: n - 1, n, text: fmt(0), bg: g.bg, fg: g.fg, lit: blinkLit(c.ms) };
   }
 
-  return { draw, fitTitle, ink, fmt, fmtDur, isTimer, total, hasTimer, durText, totalText, clampSeek, stepSeek, seekText,
+  // the small box above the digits: time elapsed in the whole piece / its length
+  function showOverall(now, len, v) {
+    const a = fmt(Math.floor(v.overall / 1000)), b = ` / ${fmt(total(v.piece))}${hasTimer(v.piece) ? ' + ∞' : ''}`;
+    if (now.textContent !== a) now.textContent = a;
+    if (len.textContent !== b) len.textContent = b;
+  }
+
+  return { draw, showOverall, fitTitle, ink, fmt, fmtDur, isTimer, total, hasTimer, durText, totalText, clampSeek, stepSeek, seekText,
            strip, placeHead, seekFromX, sample, now, view };
 })();
